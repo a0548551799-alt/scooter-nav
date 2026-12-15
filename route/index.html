@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1F4FD1">
+<title>יצירת מסלול</title>
+<link rel="icon" type="image/png" href="icon-blue-192.png">
+<style>
+:root{--bg:#EDF0F5;--card:#fff;--ink:#14171C;--soft:#55585D;--line:#B9BDC6;--accent:#1F4FD1;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1B1F26;--card:#2A2F38;--ink:#F2F4F7;--soft:#BABCC0;--line:#5A606B;--accent:#9DBBFF;--on:#14171C}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:24px 16px 40px}
+h1{font-size:28px;line-height:1.2;margin:0 0 20px}
+label,legend{display:block;font-weight:600;margin:0 0 6px;padding:0}
+fieldset{border:0;padding:0;margin:0 0 20px;min-width:0}
+.f{margin-bottom:20px}
+input[type=text]{width:100%;min-width:0;height:48px;padding:0 14px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px}
+button,.btn{font:inherit;font-weight:600;min-height:48px;border-radius:24px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 18px;cursor:pointer}
+.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.main{width:100%;min-height:56px;border-radius:28px;background:var(--accent);border-color:var(--accent);color:var(--on);font-size:18px}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.row button{width:48px;flex:none;padding:0;border-radius:12px}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;margin:0;font-weight:400;text-align:center}
+.seg span{display:block;padding:10px 4px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.seg input,.col input{position:absolute;opacity:0}
+.seg input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.seg input:focus-visible+span,.col input:focus-visible+img{outline:3px solid var(--accent);outline-offset:2px}
+.col{display:flex;gap:12px}
+.col label{margin:0}
+.col img{width:52px;height:52px;border-radius:14px;display:block;border:3px solid transparent}
+.col input:checked+img{box-shadow:0 0 0 3px var(--ink)}
+.note{color:var(--soft);font-size:15px;margin:12px 0 0}
+.stack{display:grid;gap:12px}
+#add{text-align:center}
+#add img{width:96px;height:96px;border-radius:24px;margin:16px auto 8px;display:block}
+#addName{font-size:20px;font-weight:600;margin:0 0 24px}
+.box{background:var(--card);border-radius:16px;padding:14px 16px;text-align:start;margin-top:16px}
+.box p{margin:0}
+#go{min-height:100vh;display:flex;flex-direction:column;background:#1F4FD1;color:#fff}
+#goLink{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-decoration:none;text-align:center;padding:24px}
+#goLink b{font-size:40px;line-height:1.2}
+#edit{color:#fff;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+
+<main id="form" hidden>
+  <h1>מסלול חדש למסך הבית</h1>
+  <form id="f">
+    <div class="f"><label for="name">שם הסמל</label><input type="text" id="name" maxlength="24" required autocomplete="off" placeholder="קורקינט"></div>
+    <fieldset>
+      <legend>עצירות בדרך, לפי הסדר</legend>
+      <div id="stops"></div>
+      <button type="button" id="addStop">+ הוסף עצירה</button>
+    </fieldset>
+    <div class="f"><label for="dest">יעד</label><input type="text" id="dest" maxlength="120" required autocomplete="off" placeholder="רחוב ומספר, עיר"></div>
+    <fieldset><legend>סוג נסיעה</legend><div class="seg">
+      <label><input type="radio" name="m" value="bicycling" checked><span>קורקינט</span></label>
+      <label><input type="radio" name="m" value="driving"><span>רכב</span></label>
+      <label><input type="radio" name="m" value="walking"><span>הליכה</span></label>
+    </div></fieldset>
+    <fieldset><legend>צבע הסמל</legend><div class="col" id="colors"></div></fieldset>
+    <div class="stack">
+      <button class="main">צור קיצור למסך הבית</button>
+      <button type="button" id="test">בדוק את המסלול במפות</button>
+    </div>
+    <p class="note">הניווט מתחיל תמיד מהמיקום הנוכחי שלך.</p>
+  </form>
+</main>
+
+<main id="add" hidden>
+  <img id="addIcon" alt="">
+  <p id="addName"></p>
+  <div class="stack">
+    <button class="main" id="install" disabled>מכין את ההתקנה…</button>
+    <a class="btn" id="back">חזרה לעריכה</a>
+  </div>
+  <div class="box" role="status"><p id="msg">זה יכול לקחת עד חצי דקה. השאר את הדף פתוח.</p></div>
+  <p class="note">אפשר גם דרך כרום: ⋮ ואז "הוספה למסך הבית".</p>
+</main>
+
+<div id="go" hidden>
+  <a id="goLink"><b>התחל ניווט</b><span id="goText"></span></a>
+  <a id="edit">עריכת המסלול</a>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COLORS = { blue: "כחול", green: "ירוק", red: "אדום", purple: "סגול", black: "שחור" };
+const MODES = ["bicycling", "driving", "walking"];
+const MAX_STOPS = 9; // the limit of Google Maps links
+// Exact points for the first route, so Google does not have to guess them from the text.
+const EXACT = {
+  "רבי עקיבא 2, בני ברק": "32.0909948,34.8250134",
+  "חזון איש 2, בני ברק": "32.0855679,34.836305",
+  "בית העלמין, חזון איש, בני ברק": "32.072899,34.833115"
+};
+const FIRST = { name: "קורקינט", dest: "בית העלמין, חזון איש, בני ברק", stops: ["רבי עקיבא 2, בני ברק", "חזון איש 2, בני ברק"], mode: "bicycling", color: "blue" };
+
+const place = t => EXACT[t] || t;
+const mapsUrl = r => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place(r.dest)) +
+  (r.stops.length ? "&waypoints=" + r.stops.map(s => encodeURIComponent(place(s))).join("%7C") : "") +
+  "&travelmode=" + r.mode + "&dir_action=navigate";
+const query = r => {
+  const q = new URLSearchParams({ n: r.name, d: r.dest, m: r.mode, c: r.color });
+  r.stops.forEach(s => q.append("s", s));
+  return q.toString();
+};
+const clean = t => (t || "").replace(/\|/g, " ").trim();
+const read = q => ({
+  name: clean(q.get("n")) || "מסלול", dest: clean(q.get("d")),
+  stops: q.getAll("s").map(clean).filter(Boolean).slice(0, MAX_STOPS),
+  mode: MODES.includes(q.get("m")) ? q.get("m") : "bicycling",
+  color: q.get("c") in COLORS ? q.get("c") : "blue"
+});
+
+const params = new URLSearchParams(location.search);
+const view = params.get("d") ? params.get("v") || "go" : "form";
+const route = read(params);
+const ready = "serviceWorker" in navigator ? navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.controller ||
+  new Promise(done => navigator.serviceWorker.addEventListener("controllerchange", done, { once: true }))).catch(() => {}) : Promise.resolve();
+
+// Each route is an app of its own: sw.js answers this address with a manifest for it.
+function linkManifest() {
+  return ready.then(() => {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return;
+    const link = document.createElement("link");
+    link.rel = "manifest"; link.href = "app.webmanifest?" + query(route);
+    document.head.append(link);
+  });
+}
+
+if (view === "form" || view === "edit") showForm(); else if (view === "add") showAdd(); else showGo();
+
+function showForm() {
+  $("form").hidden = false;
+  let start = FIRST;
+  if (view === "edit") start = route;
+  else try { start = JSON.parse(localStorage.getItem("route-draft")) || FIRST; } catch (e) {}
+
+  for (const [c, says] of Object.entries(COLORS)) {
+    const l = document.createElement("label"), i = document.createElement("input"), p = document.createElement("img");
+    i.type = "radio"; i.name = "c"; i.value = c; i.checked = c === start.color;
+    p.src = "icon-" + c + "-192.png"; p.alt = says; l.append(i, p); $("colors").append(l);
+  }
+  $("name").value = start.name; $("dest").value = start.dest;
+  document.querySelector('[name=m][value="' + start.mode + '"]').checked = true;
+  start.stops.forEach(s => addStop(s));
+
+  function addStop(text = "", focus) {
+    const row = document.createElement("div"), i = document.createElement("input");
+    row.className = "row"; i.type = "text"; i.maxLength = 120; i.value = text; i.autocomplete = "off"; i.placeholder = "רחוב ומספר, עיר";
+    const up = button("↑", () => { if (row.previousElementSibling) row.previousElementSibling.before(row); number(); });
+    const del = button("×", () => { row.remove(); number(); });
+    row.append(i, up, del); $("stops").append(row); number(); if (focus) i.focus();
+  }
+  function button(text, onclick) { const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = onclick; return b; }
+  function number() {
+    const rows = [...$("stops").children];
+    rows.forEach((row, k) => {
+      const [i, up, del] = row.children, n = k + 1;
+      i.setAttribute("aria-label", "עצירה " + n); up.setAttribute("aria-label", "הזז את עצירה " + n + " למעלה"); del.setAttribute("aria-label", "מחק את עצירה " + n);
+      up.disabled = k === 0;
+    });
+    $("addStop").disabled = rows.length >= MAX_STOPS;
+  }
+  const current = () => ({
+    name: clean($("name").value), dest: clean($("dest").value),
+    stops: [...document.querySelectorAll("#stops input")].map(i => clean(i.value)).filter(Boolean),
+    mode: document.querySelector("[name=m]:checked").value, color: document.querySelector("[name=c]:checked").value
+  });
+  const save = r => { try { localStorage.setItem("route-draft", JSON.stringify(r)); } catch (e) {} };
+  $("addStop").onclick = () => addStop("", true);
+  $("test").onclick = () => { if ($("f").reportValidity()) { const r = current(); save(r); location.href = mapsUrl(r); } };
+  $("f").onsubmit = e => { e.preventDefault(); const r = current(); save(r); location.href = "./?v=add&" + query(r); };
+}
+
+function showAdd() {
+  $("add").hidden = false;
+  document.title = route.name;
+  $("addIcon").src = "icon-" + route.color + "-192.png";
+  $("addName").textContent = route.name;
+  $("back").href = "./?v=edit&" + query(route);
+  // A shortcut made from the Chrome menu saves this address, so it must be the one that opens Maps.
+  history.replaceState(null, "", "./?" + query(route));
+  let prompt = null;
+  addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); prompt = e;
+    $("install").disabled = false; $("install").textContent = "הוסף למסך הבית"; $("msg").textContent = "מוכן. לחץ על הכפתור ואשר.";
+  });
+  addEventListener("appinstalled", () => { $("install").disabled = true; $("install").textContent = "נוסף"; $("msg").textContent = "הסמל יופיע במסך הבית בעוד רגע."; });
+  $("install").onclick = async () => {
+    const p = prompt; if (!p) return;
+    prompt = null; $("install").disabled = true; p.prompt();
+    if ((await p.userChoice).outcome !== "accepted") $("msg").textContent = "ההוספה בוטלה. כדי לנסות שוב, חזור לעריכה ולחץ על יצירת הקיצור.";
+  };
+  setTimeout(() => {
+    if (prompt || $("install").textContent === "נוסף") return;
+    $("install").textContent = "הכפתור לא זמין כאן";
+    $("msg").textContent = 'פתח את הדף בכרום, לחץ ⋮ למעלה ובחר "הוספה למסך הבית". אם הסמל הזה כבר מותקן, אין צורך להוסיף אותו שוב.';
+  }, 40000);
+  linkManifest();
+}
+
+function showGo() {
+  $("go").hidden = false;
+  document.title = route.name;
+  const url = mapsUrl(route);
+  $("goLink").href = url;
+  $("goText").textContent = [...route.stops, route.dest].join(" ← ");
+  $("edit").href = "./?v=edit&" + query(route);
+  linkManifest();
+  const open = () => { location.href = url; };
+  // "Back" from Maps stays here. The icon opened again later starts the ride again.
+  const nav = performance.getEntriesByType("navigation")[0];
+  if (!nav || nav.type !== "back_forward") open();
+  let hidden = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hidden = Date.now();
+    else if (hidden && Date.now() - hidden > 60000) open();
+  });
+}
+</script>
+</body>
+</html>
