@@ -107,6 +107,11 @@ const place = t => EXACT[t] || t;
 const mapsUrl = r => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(place(r.dest)) +
   (r.stops.length ? "&waypoints=" + r.stops.map(s => encodeURIComponent(place(s))).join("%7C") : "") +
   "&travelmode=" + r.mode + "&dir_action=navigate";
+// On Android this names the Maps app itself. A plain web link from an installed icon opens in a
+// browser window first, with Google's "time to upgrade" page before the app.
+const appUrl = r => /Android/i.test(navigator.userAgent)
+  ? mapsUrl(r).replace("https://", "intent://") + "#Intent;scheme=https;action=android.intent.action.VIEW;package=com.google.android.apps.maps;end"
+  : mapsUrl(r);
 const query = r => {
   const q = new URLSearchParams({ n: r.name, d: r.dest, m: r.mode, c: r.color });
   r.stops.forEach(s => q.append("s", s));
@@ -177,7 +182,7 @@ function showForm() {
   });
   const save = r => { try { localStorage.setItem("route-draft", JSON.stringify(r)); } catch (e) {} };
   $("addStop").onclick = () => addStop("", true);
-  $("test").onclick = () => { if ($("f").reportValidity()) { const r = current(); save(r); location.href = mapsUrl(r); } };
+  $("test").onclick = () => { if ($("f").reportValidity()) { const r = current(); save(r); location.href = appUrl(r); } };
   $("f").onsubmit = e => { e.preventDefault(); const r = current(); save(r); location.href = "./?v=add&" + query(r); };
 }
 
@@ -211,7 +216,7 @@ function showAdd() {
 function showGo() {
   $("go").hidden = false;
   document.title = route.name;
-  const url = mapsUrl(route);
+  const url = appUrl(route);
   $("goLink").href = url;
   $("goText").textContent = [...route.stops, route.dest].join(" ← ");
   $("edit").href = "./?v=edit&" + query(route);
@@ -219,7 +224,8 @@ function showGo() {
   const open = () => { location.href = url; };
   // "Back" from Maps stays here. The icon opened again later starts the ride again.
   const nav = performance.getEntriesByType("navigation")[0];
-  if (!nav || nav.type !== "back_forward") open();
+  // After "load", so that the page is whole when the person comes back to it.
+  if (!nav || nav.type !== "back_forward") addEventListener("load", () => setTimeout(open, 0));
   let hidden = 0;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) hidden = Date.now();
