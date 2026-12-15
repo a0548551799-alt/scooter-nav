@@ -20,7 +20,15 @@ b{font-size:44px}span{font-size:18px}
 // Runs once per opening, so "back" from Maps does not loop.
 let done = false;
 try { done = sessionStorage.getItem("went"); sessionStorage.setItem("went", "1"); } catch (e) {}
-if (!done) location.href = document.getElementById("go").href;
+// go.html?add=1 stays here, so the page can be added to the home screen. The address is
+// cleaned first, so the saved shortcut is the plain go.html, which does open Maps.
+if (new URLSearchParams(location.search).has("add")) {
+  history.replaceState(null, "", location.pathname);
+  try { sessionStorage.removeItem("went"); } catch (e) {}
+  document.querySelector("#go b").textContent = "הוסף למסך הבית";
+  document.querySelector("#go span").textContent = "לחץ על ⋮ למעלה ואז הוספה למסך הבית";
+  document.getElementById("go").removeAttribute("href");
+} else if (!done) location.href = document.getElementById("go").href;
 </script>
 </body>
 </html>
